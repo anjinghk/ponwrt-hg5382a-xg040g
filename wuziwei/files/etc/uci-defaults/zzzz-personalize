@@ -1,0 +1,10 @@
+#!/bin/sh
+# 个人化设定（沿用原 ponwrt-040g-md-build 项目）：LAN 192.168.100.1 + 北京时间
+uci -q batch <<'UCIEOF'
+set network.lan.ipaddr='192.168.100.1'
+set network.lan.netmask='255.255.255.0'
+commit network
+UCIEOF
+uci -q set system.@system[0].timezone='CST-8'
+uci -q set system.@system[0].zonename='Asia/Shanghai'
+uci -q commit system
