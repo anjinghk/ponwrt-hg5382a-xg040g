@@ -73,16 +73,6 @@ for iface in default_radio0 default_radio1; do
 done
 uci -q commit wireless 2>/dev/null || true
 
-if [ -f /etc/config/msd_lite ]; then
-    uci -q set msd_lite.@instance[0].enabled='0'
-    uci -q commit msd_lite
-fi
-
-if [ -f /etc/config/udpxy ]; then
-    uci -q set udpxy.@udpxy[0].disabled='1'
-    uci -q commit udpxy
-fi
-
 # 3. 抑制 Tailscale stderr 正常路由探针被误判为 err 刷屏
 if [ -f /etc/config/tailscale ]; then
     uci -q set tailscale.settings.log_stderr='0'

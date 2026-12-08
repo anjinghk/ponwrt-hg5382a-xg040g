@@ -51,8 +51,11 @@ echo "==> [3/7] 精简预置 IPTV（br-iptv / rtp2httpd / iptv.m3u）"
 rm -f files/etc/hotplug.d/iface/95-iptv-m3u-ip
 cp -f "$OVERLAY/files/etc/uci-defaults/99-custom-settings" files/etc/uci-defaults/99-custom-settings
 chmod +x files/etc/uci-defaults/99-custom-settings
-# 调优脚本接口白名单里移除 br-iptv（桥已不存在）
+# 调优脚本接口白名单与注释里移除 br-iptv（桥已不存在）
 sed -i 's/|br-iptv|/|/' files/usr/libexec/ponwrt-net-tuning.sh 2>/dev/null || true
+sed -i 's/（IPTV 已独立隔离在 br-iptv），确保/，确保/; s/（IPTV 已隔离在 br-iptv，防止/（防止/' files/usr/libexec/ponwrt-net-tuning.sh 2>/dev/null || true
+# 诊断工具配置导出清单里移除 iptv / rtp2httpd（配置文件已不存在）
+sed -i 's/ dhcp iptv rtp2httpd;/ dhcp;/' files/usr/libexec/airoha-pon-debug 2>/dev/null || true
 
 echo "==> [4/7] 修复 luci-app-upnp 客户端列表（nft -j JSON + 同步 getHostHints）"
 UPNP_UCODE="feeds/luci/applications/luci-app-upnp/root/usr/share/rpcd/ucode/luci.upnp"
@@ -65,8 +68,8 @@ sed -i '/^CONFIG_KERNEL_DEBUG_INFO_REDUCED=/d' .config
 printf 'CONFIG_KERNEL_DEBUG_INFO=y\n# CONFIG_KERNEL_DEBUG_INFO_REDUCED is not set\nCONFIG_KERNEL_DEBUG_INFO_BTF=y\nCONFIG_KERNEL_DEBUG_INFO_BTF_MODULES=y\nCONFIG_KERNEL_MODULE_ALLOW_BTF_MISMATCH=y\nCONFIG_KERNEL_KPROBES=y\nCONFIG_KERNEL_BPF_EVENTS=y\n' >> .config
 # 新增插件
 printf 'CONFIG_PACKAGE_omcproxy=m\nCONFIG_PACKAGE_luci-app-omcproxy=m\nCONFIG_PACKAGE_miniupnpd-nftables=m\nCONFIG_PACKAGE_luci-app-upnp=m\n' >> .config
-# 移除 rtp2httpd
-sed -i 's|^CONFIG_PACKAGE_rtp2httpd=y|# CONFIG_PACKAGE_rtp2httpd is not set|; s|^CONFIG_PACKAGE_luci-app-rtp2httpd=y|# CONFIG_PACKAGE_luci-app-rtp2httpd is not set|; s|^CONFIG_PACKAGE_luci-i18n-rtp2httpd-zh-cn=y|# CONFIG_PACKAGE_luci-i18n-rtp2httpd-zh-cn is not set|' .config
+# 移除 rtp2httpd 及其前任 msd_lite（rtp2httpd 取代 msd_lite，两者都是 IPTV 组播代理）
+sed -i 's|^CONFIG_PACKAGE_rtp2httpd=y|# CONFIG_PACKAGE_rtp2httpd is not set|; s|^CONFIG_PACKAGE_luci-app-rtp2httpd=y|# CONFIG_PACKAGE_luci-app-rtp2httpd is not set|; s|^CONFIG_PACKAGE_luci-i18n-rtp2httpd-zh-cn=y|# CONFIG_PACKAGE_luci-i18n-rtp2httpd-zh-cn is not set|; s|^CONFIG_PACKAGE_msd_lite=y|# CONFIG_PACKAGE_msd_lite is not set|; s|^CONFIG_PACKAGE_luci-app-msd_lite=y|# CONFIG_PACKAGE_luci-app-msd_lite is not set|; s|^CONFIG_PACKAGE_luci-i18n-msd_lite-zh-cn=y|# CONFIG_PACKAGE_luci-i18n-msd_lite-zh-cn is not set|' .config
 make defconfig
 # 仅保留 HG5382A 与 XG-040G-MD 两个目标
 for d in $(grep -oE 'CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_[a-z0-9_-]+=y' .config | \
