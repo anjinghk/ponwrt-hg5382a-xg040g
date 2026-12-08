@@ -74,7 +74,7 @@ make defconfig
 # 仅保留 HG5382A 与 XG-040G-MD 两个目标
 for d in $(grep -oE 'CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_[a-z0-9_-]+=y' .config | \
            sed 's/CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_//;s/=y//' | \
-           grep -vE '^(fiberhome_hg5382a|nokia_xg-040g-md-ubi)$'); do
+           grep -vE '^(fiberhome_hg5382a|nokia_xg-040g-md-ubi|fiberhome_hg5585f-ct|fiberhome_hg5585f-cu)$'); do
     sed -i "s/^CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_${d}=y/# CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_${d} is not set/" .config
 done
 make defconfig
