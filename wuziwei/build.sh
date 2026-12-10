@@ -86,7 +86,7 @@ grep -E 'CONFIG_PACKAGE_(omcproxy|luci-app-omcproxy|miniupnpd-nftables|luci-app-
 echo "==> [6/7] 下载源码包"
 make download -j"$JOBS"
 
-echo "==> [7/7] 编译固件（HG5382A + XG-040G-MD）"
+echo "==> [7/7] 编译固件（HG5382A + XG-040G-MD + HG5585F CT/CU）"
 [ -x staging_dir/host/bin/ccache ] && staging_dir/host/bin/ccache -z || true
 if ! make -j"$JOBS" $V; then
     echo "并行编译失败，回退单线程详细模式"

@@ -1,4 +1,4 @@
-name: 编译 PonWrt wuziwei 版固件（HG5382A & XG-040G-MD）
+name: 编译 PonWrt wuziwei 版固件（HG5382A & XG-040G-MD & HG5585F）
 
 # 底座换为 wuziwei/ponwrt-AN7581（恩山增强版：NPU/WED、maofan、ponwrt-net-tuning 等）。
 # 在其上定制：+omcproxy、+miniupnpd(UPnP IGD & PCP/NAT-PMP)、UPnP 客户端列表修复、
@@ -74,7 +74,7 @@ jobs:
           restore-keys: |
             ccache-wuziwei-${{ runner.os }}-
 
-      - name: 生成配置并编译（HG5382A + XG-040G-MD）
+      - name: 生成配置并编译（HG5382A + XG-040G-MD + HG5585F CT/CU）
         working-directory: ponwrt
         env:
           JOBS: ${{ github.event.inputs.jobs || '2' }}
@@ -103,7 +103,8 @@ jobs:
         run: |
           mkdir -p firmware
           find ponwrt/bin/targets/airoha/an7581 -maxdepth 1 -type f \
-            \( -name "*hg5382a*" -o -name "*xg-040g-md*" \) ! -name "*usb-sfp*" ! -name "*xg-040g-tf*" \
+            \( -name "*hg5382a*" -o -name "*xg-040g-md*" -o -name "*hg5585f*" \) \
+            ! -name "*usb-sfp*" ! -name "*xg-040g-tf*" \
             -exec cp -v {} firmware/ \;
           ls -lh firmware/
           test -n "$(ls -A firmware)" || { echo "::error::未找到固件文件"; exit 1; }
