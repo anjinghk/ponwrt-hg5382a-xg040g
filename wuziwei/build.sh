@@ -66,8 +66,8 @@ echo "==> [5/7] 生成配置（wuziwei 增强配置 + 插件 + 裁剪设备）"
 ./scripts/kconfig.pl + configs/an7581.config configs/release.config > .config
 sed -i '/^CONFIG_KERNEL_DEBUG_INFO_REDUCED=/d' .config
 printf 'CONFIG_KERNEL_DEBUG_INFO=y\n# CONFIG_KERNEL_DEBUG_INFO_REDUCED is not set\nCONFIG_KERNEL_DEBUG_INFO_BTF=y\nCONFIG_KERNEL_DEBUG_INFO_BTF_MODULES=y\nCONFIG_KERNEL_MODULE_ALLOW_BTF_MISMATCH=y\nCONFIG_KERNEL_KPROBES=y\nCONFIG_KERNEL_BPF_EVENTS=y\n' >> .config
-# 新增插件
-printf 'CONFIG_PACKAGE_omcproxy=m\nCONFIG_PACKAGE_luci-app-omcproxy=m\nCONFIG_PACKAGE_miniupnpd-nftables=m\nCONFIG_PACKAGE_luci-app-upnp=m\n' >> .config
+# 新增插件（=y 打包进固件镜像；=m 只编译 .ipk 不入镜像）
+printf 'CONFIG_PACKAGE_omcproxy=y\nCONFIG_PACKAGE_luci-app-omcproxy=y\nCONFIG_PACKAGE_miniupnpd-nftables=y\nCONFIG_PACKAGE_luci-app-upnp=y\n' >> .config
 # 移除 rtp2httpd 及其前任 msd_lite（rtp2httpd 取代 msd_lite，两者都是 IPTV 组播代理）
 sed -i 's|^CONFIG_PACKAGE_rtp2httpd=y|# CONFIG_PACKAGE_rtp2httpd is not set|; s|^CONFIG_PACKAGE_luci-app-rtp2httpd=y|# CONFIG_PACKAGE_luci-app-rtp2httpd is not set|; s|^CONFIG_PACKAGE_luci-i18n-rtp2httpd-zh-cn=y|# CONFIG_PACKAGE_luci-i18n-rtp2httpd-zh-cn is not set|; s|^CONFIG_PACKAGE_msd_lite=y|# CONFIG_PACKAGE_msd_lite is not set|; s|^CONFIG_PACKAGE_luci-app-msd_lite=y|# CONFIG_PACKAGE_luci-app-msd_lite is not set|; s|^CONFIG_PACKAGE_luci-i18n-msd_lite-zh-cn=y|# CONFIG_PACKAGE_luci-i18n-msd_lite-zh-cn is not set|' .config
 make defconfig
