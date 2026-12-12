@@ -3,17 +3,11 @@
 # PonWrt (wuziwei/ponwrt-AN7581 底座) 一键编译脚本
 # 设备：FiberHome HG5382A + Nokia XG-040G-MD (UBI)，一次编译同时产出两台固件
 #
-# 在 wuziwei 增强版（NPU/WED、maofan、ponwrt-net-tuning 等）之上做三处定制：
+# 在 wuziwei 增强版（NPU/WED、maofan、ponwrt-net-tuning 等）之上做两处定制：
 #   1) 新增插件：omcproxy（IPTV 组播代理）、miniupnpd-nftables（UPnP IGD +
-#      PCP/NAT-PMP）及 LuCI 界面
-#   2) 修复 luci-app-upnp 客户端列表不显示：
-#        - miniupnpd 2.3.11 起 DNAT 规则带 counter 表达式，旧版 LuCI 正则
-#          匹配不上 → 改用 nft -j JSON 解析（上游 luci PR #9200/#9219 方案）
-#        - getHostHints 改为同步 ubus.call，规避新版 ucode 中 ubus.defer
-#          回调失效问题（openwrt/luci#7878）
-#      安全性：feeds 的 miniupnpd 已是 2.3.11，CVE-2026-5720（SOAPAction
-#      整数下溢越界读，2.3.10 修复）已覆盖，无需额外补丁
-#   3) 精简预置 IPTV：删除 br-iptv（pon0.45 + pon0.50）网桥、rtp2httpd
+#      PCP/NAT-PMP）及 LuCI 界面。luci-app-upnp 使用 feeds 原版，不做任何
+#      覆盖改动（跟随上游原则）
+#   2) 精简预置 IPTV：删除 br-iptv（pon0.45 + pon0.50）网桥、rtp2httpd
 #      （4022 端口 / iptv.m3u）服务及其防火墙区域与放行规则（用户 VLAN
 #      与预置不同），插件 omcproxy 保留可自行配置
 #
@@ -35,19 +29,18 @@ if [ ! -x scripts/feeds ] || [ ! -f configs/an7581.config ]; then
     exit 1
 fi
 for f in "$OVERLAY/files/etc/uci-defaults/99-custom-settings" \
-         "$OVERLAY/files/etc/uci-defaults/zzzz-personalize" \
-         "$OVERLAY/files-fixed/luci.upnp"; do
+         "$OVERLAY/files/etc/uci-defaults/zzzz-personalize"; do
     [ -f "$f" ] || { echo "错误：缺少 $OVERLAY 里的 $f" >&2; exit 1; }
 done
 
-echo "==> [1/7] 更新并安装 feeds"
+echo "==> [1/6] 更新并安装 feeds"
 ./scripts/feeds update -a
 ./scripts/feeds install -a
 
-echo "==> [2/7] 运行上游定制脚本（wuziwei 自带插件与主题）"
+echo "==> [2/6] 运行上游定制脚本（wuziwei 自带插件与主题）"
 bash ./scripts/customize.sh
 
-echo "==> [3/7] 精简预置 IPTV（br-iptv / rtp2httpd / iptv.m3u）"
+echo "==> [3/6] 精简预置 IPTV（br-iptv / rtp2httpd / iptv.m3u）"
 rm -f files/etc/hotplug.d/iface/95-iptv-m3u-ip
 cp -f "$OVERLAY/files/etc/uci-defaults/99-custom-settings" files/etc/uci-defaults/99-custom-settings
 cp -f "$OVERLAY/files/etc/uci-defaults/zzzz-personalize" files/etc/uci-defaults/zzzz-personalize
@@ -58,12 +51,7 @@ sed -i 's/（IPTV 已独立隔离在 br-iptv），确保/，确保/; s/（IPTV �
 # 诊断工具配置导出清单里移除 iptv / rtp2httpd（配置文件已不存在）
 sed -i 's/ dhcp iptv rtp2httpd;/ dhcp;/' files/usr/libexec/airoha-pon-debug 2>/dev/null || true
 
-echo "==> [4/7] 修复 luci-app-upnp 客户端列表（nft -j JSON + 同步 getHostHints）"
-UPNP_UCODE="feeds/luci/applications/luci-app-upnp/root/usr/share/rpcd/ucode/luci.upnp"
-cp -f "$OVERLAY/files-fixed/luci.upnp" "$UPNP_UCODE"
-grep -q "get_nft_rules" "$UPNP_UCODE" && echo "    luci.upnp 已替换为 JSON 解析版"
-
-echo "==> [5/7] 生成配置（wuziwei 增强配置 + 插件 + 裁剪设备）"
+echo "==> [4/6] 生成配置（wuziwei 增强配置 + 插件 + 裁剪设备）"
 ./scripts/kconfig.pl + configs/an7581.config configs/release.config > .config
 sed -i '/^CONFIG_KERNEL_DEBUG_INFO_REDUCED=/d' .config
 printf 'CONFIG_KERNEL_DEBUG_INFO=y\n# CONFIG_KERNEL_DEBUG_INFO_REDUCED is not set\nCONFIG_KERNEL_DEBUG_INFO_BTF=y\nCONFIG_KERNEL_DEBUG_INFO_BTF_MODULES=y\nCONFIG_KERNEL_MODULE_ALLOW_BTF_MISMATCH=y\nCONFIG_KERNEL_KPROBES=y\nCONFIG_KERNEL_BPF_EVENTS=y\n' >> .config
@@ -84,10 +72,10 @@ grep -oE 'CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_[a-z0-9_-]+=y' .config | sed
 echo "    插件核对："
 grep -E 'CONFIG_PACKAGE_(omcproxy|luci-app-omcproxy|miniupnpd-nftables|luci-app-upnp|rtp2httpd)=' .config | sed 's/^/    /' || true
 
-echo "==> [6/7] 下载源码包"
+echo "==> [5/6] 下载源码包"
 make download -j"$JOBS"
 
-echo "==> [7/7] 编译固件（HG5382A + XG-040G-MD + HG5585F CT/CU）"
+echo "==> [6/6] 编译固件（HG5382A + XG-040G-MD + HG5585F CT/CU）"
 [ -x staging_dir/host/bin/ccache ] && staging_dir/host/bin/ccache -z || true
 if ! make -j"$JOBS" $V; then
     echo "并行编译失败，回退单线程详细模式"
