@@ -122,11 +122,12 @@ const methods = {
 				push(rules, r);
 			}
 
-			/* 同步获取主机名提示：新版 ucode 中 ubus.defer 回调存在失效问题
-			 * (参见 openwrt/luci#7878)，改用同步 ubus.call 保证客户端列表稳定显示 */
-			const host_hints = ubus.call('luci-rpc', 'getHostHints', {});
-
-			{
+			/* 主机名提示必须走异步 defer。get_status 在 rpcd 的 ucode 事件循环里执行，
+			 * 而 luci-rpc 对象同样由 rpcd 本进程提供——若在此同步 ubus.call，rpcd 会
+			 * 阻塞在等待自己回复的死锁上直到 ubus 超时，期间所有依赖 rpcd 的调用
+			 * （状态概览、会话校验等）一并超时。defer 先返回调度句柄，rpcd 事件循环
+			 * 处理完嵌套请求后在回调里用 req.reply() 补发结果。 */
+			return ubus.defer('luci-rpc', 'getHostHints', {}, function(rc, host_hints) {
 				for (let rule in rules) {
 					for (let lease in leases) {
 						if (lease.proto == rule.proto &&
@@ -140,17 +141,16 @@ const methods = {
 						}
 					}
 
-					for (let mac, hint in host_hints) {
-						if (rule.intaddr in hint.ipaddrs) {
+					for (let mac, hint in (host_hints || {})) {
+						if (hint.ipaddrs && rule.intaddr in hint.ipaddrs) {
 							rule.host_hint = hint.name;
 							break;
 						}
 					}
 				}
 
-			}
-
-			return { rules };
+				req.reply({ rules });
+			});
 		}
 	},
 
