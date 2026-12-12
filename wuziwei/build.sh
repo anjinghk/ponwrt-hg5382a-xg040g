@@ -50,7 +50,8 @@ bash ./scripts/customize.sh
 echo "==> [3/7] 精简预置 IPTV（br-iptv / rtp2httpd / iptv.m3u）"
 rm -f files/etc/hotplug.d/iface/95-iptv-m3u-ip
 cp -f "$OVERLAY/files/etc/uci-defaults/99-custom-settings" files/etc/uci-defaults/99-custom-settings
-chmod +x files/etc/uci-defaults/99-custom-settings
+cp -f "$OVERLAY/files/etc/uci-defaults/zzzz-personalize" files/etc/uci-defaults/zzzz-personalize
+chmod +x files/etc/uci-defaults/99-custom-settings files/etc/uci-defaults/zzzz-personalize
 # 调优脚本接口白名单与注释里移除 br-iptv（桥已不存在）
 sed -i 's/|br-iptv|/|/' files/usr/libexec/ponwrt-net-tuning.sh 2>/dev/null || true
 sed -i 's/（IPTV 已独立隔离在 br-iptv），确保/，确保/; s/（IPTV 已隔离在 br-iptv，防止/（防止/' files/usr/libexec/ponwrt-net-tuning.sh 2>/dev/null || true
