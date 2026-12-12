@@ -69,8 +69,6 @@ sed -i '/^CONFIG_KERNEL_DEBUG_INFO_REDUCED=/d' .config
 printf 'CONFIG_KERNEL_DEBUG_INFO=y\n# CONFIG_KERNEL_DEBUG_INFO_REDUCED is not set\nCONFIG_KERNEL_DEBUG_INFO_BTF=y\nCONFIG_KERNEL_DEBUG_INFO_BTF_MODULES=y\nCONFIG_KERNEL_MODULE_ALLOW_BTF_MISMATCH=y\nCONFIG_KERNEL_KPROBES=y\nCONFIG_KERNEL_BPF_EVENTS=y\n' >> .config
 # 新增插件（=y 打包进固件镜像；=m 只编译 .ipk 不入镜像）
 printf 'CONFIG_PACKAGE_omcproxy=y\nCONFIG_PACKAGE_luci-app-omcproxy=y\nCONFIG_PACKAGE_miniupnpd-nftables=y\nCONFIG_PACKAGE_luci-app-upnp=y\n' >> .config
-# 启用 wuziwei 底座自带但默认配置未开启的组件：Honk eBPF 透明代理、zram-swap、nfnetlink_queue
-printf 'CONFIG_PACKAGE_honk=y\nCONFIG_PACKAGE_luci-app-honk=y\nCONFIG_PACKAGE_zram-swap=y\nCONFIG_PACKAGE_kmod-nfnetlink-queue=y\n' >> .config
 # 移除 rtp2httpd 及其前任 msd_lite（rtp2httpd 取代 msd_lite，两者都是 IPTV 组播代理）
 sed -i 's|^CONFIG_PACKAGE_rtp2httpd=y|# CONFIG_PACKAGE_rtp2httpd is not set|; s|^CONFIG_PACKAGE_luci-app-rtp2httpd=y|# CONFIG_PACKAGE_luci-app-rtp2httpd is not set|; s|^CONFIG_PACKAGE_luci-i18n-rtp2httpd-zh-cn=y|# CONFIG_PACKAGE_luci-i18n-rtp2httpd-zh-cn is not set|; s|^CONFIG_PACKAGE_msd_lite=y|# CONFIG_PACKAGE_msd_lite is not set|; s|^CONFIG_PACKAGE_luci-app-msd_lite=y|# CONFIG_PACKAGE_luci-app-msd_lite is not set|; s|^CONFIG_PACKAGE_luci-i18n-msd_lite-zh-cn=y|# CONFIG_PACKAGE_luci-i18n-msd_lite-zh-cn is not set|' .config
 make defconfig
@@ -84,7 +82,7 @@ make defconfig
 echo "    参与编译的设备："
 grep -oE 'CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_[a-z0-9_-]+=y' .config | sed 's/^/    /'
 echo "    插件核对："
-grep -E 'CONFIG_PACKAGE_(omcproxy|luci-app-omcproxy|miniupnpd-nftables|luci-app-upnp|honk|luci-app-honk|zram-swap|kmod-nfnetlink-queue|rtp2httpd)=' .config | sed 's/^/    /' || true
+grep -E 'CONFIG_PACKAGE_(omcproxy|luci-app-omcproxy|miniupnpd-nftables|luci-app-upnp|rtp2httpd)=' .config | sed 's/^/    /' || true
 
 echo "==> [6/7] 下载源码包"
 make download -j"$JOBS"
